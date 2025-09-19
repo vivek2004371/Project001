@@ -103,33 +103,29 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
 });
 
-// ----- UI: Tracks + Favorites -----
-const tracks = [
-  { id: 't1', title: 'Neon Skyline', artist: 'Aurelia', duration: '3:24' },
-  { id: 't2', title: 'Quantum Drift', artist: 'Echo Relay', duration: '4:01' },
-  { id: 't3', title: 'Hologram Hearts', artist: 'Velvet Phase', duration: '2:58' },
-  { id: 't4', title: 'Subspace Bloom', artist: 'Orion Vale', duration: '3:42' },
-  { id: 't5', title: 'Stellar Pulse', artist: 'Nova Odys', duration: '4:16' },
-  { id: 't6', title: 'Chrome Aurora', artist: 'Kynth', duration: '3:05' },
-];
-
-const FAVORITES_KEY = 'neonwaves.favorites.v1';
+// ----- UI: Tracks + Favorites (Server-backed) -----
 const favoritesOnlyEl = document.getElementById('favoritesOnly');
 const trackListEl = document.getElementById('trackList');
 
-function loadFavorites() {
-  try {
-    const raw = localStorage.getItem(FAVORITES_KEY);
-    return raw ? new Set(JSON.parse(raw)) : new Set();
-  } catch (e) {
-    return new Set();
+const USER_ID_KEY = 'neonwaves.userId';
+function getUserId() {
+  let id = localStorage.getItem(USER_ID_KEY);
+  if (!id) {
+    id = 'user_' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem(USER_ID_KEY, id);
   }
-}
-function saveFavorites(favs) {
-  localStorage.setItem(FAVORITES_KEY, JSON.stringify(Array.from(favs)));
+  return id;
 }
 
-let favorites = loadFavorites();
+const API_BASE = '';
+async function fetchJSON(path, options = {}) {
+  const res = await fetch(API_BASE + path, { headers: { 'Content-Type': 'application/json' }, ...options });
+  if (!res.ok) throw new Error('Request failed: ' + res.status);
+  return res.json();
+}
+
+let tracks = [];
+let favorites = new Set();
 
 function renderTracks() {
   const onlyFavs = favoritesOnlyEl.checked;
@@ -152,17 +148,53 @@ function renderTracks() {
   }
 }
 
-trackListEl.addEventListener('click', (e) => {
+async function loadInitialData() {
+  const userId = getUserId();
+  // Basic loading state
+  trackListEl.innerHTML = '<div class="pill">Loading tracks…</div>';
+  try {
+    const [tracksRes, favsRes] = await Promise.all([
+      fetchJSON('/api/tracks'),
+      fetchJSON(`/api/favorites?userId=${encodeURIComponent(userId)}`)
+    ]);
+    tracks = tracksRes.tracks || [];
+    favorites = new Set(favsRes.favorites || []);
+  } catch (e) {
+    trackListEl.innerHTML = '<div class="pill">Failed to load. Refresh to retry.</div>';
+    throw e;
+  }
+  renderTracks();
+}
+
+async function setFavoriteOnServer(trackId, favorite) {
+  const userId = getUserId();
+  const res = await fetchJSON('/api/favorites', {
+    method: 'POST',
+    body: JSON.stringify({ userId, trackId, favorite })
+  });
+  favorites = new Set(res.favorites || []);
+}
+
+trackListEl.addEventListener('click', async (e) => {
   const btn = e.target.closest('button.heart');
   if (!btn) return;
   const id = btn.getAttribute('data-id');
   if (!id) return;
-  if (favorites.has(id)) favorites.delete(id); else favorites.add(id);
-  saveFavorites(favorites);
+  const willFav = !favorites.has(id);
+  // Optimistic UI
+  if (willFav) favorites.add(id); else favorites.delete(id);
   renderTracks();
+  try {
+    await setFavoriteOnServer(id, willFav);
+    renderTracks();
+  } catch (err) {
+    // Revert on failure
+    if (willFav) favorites.delete(id); else favorites.add(id);
+    renderTracks();
+  }
 });
 
 favoritesOnlyEl.addEventListener('change', () => renderTracks());
 
-renderTracks();
+loadInitialData();
 
