@@ -1,0 +1,126 @@
+:root {
+  --bg: #05060a;
+  --panel: rgba(255, 255, 255, 0.06);
+  --panel-strong: rgba(255, 255, 255, 0.12);
+  --text: #e8f0ff;
+  --muted: #a9b1c7;
+  --primary: #00e5ff;
+  --accent: #8a2eff;
+  --danger: #ff3b6e;
+  --glow: 0 0 24px rgba(0, 229, 255, 0.35), 0 0 48px rgba(138, 46, 255, 0.25);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, 'Apple Color Emoji', 'Segoe UI Emoji';
+  color: var(--text);
+  background: radial-gradient(1200px 800px at 70% 20%, #0b1020 0%, #05060a 60%, #03040a 100%);
+  overflow-x: hidden;
+}
+
+#bg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  filter: saturate(1.2) contrast(1.05) brightness(1.1);
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgba(10,12,20,0.75), rgba(10,12,20,0.35));
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.logo-glyph {
+  font-size: 22px;
+  color: var(--primary);
+  text-shadow: 0 0 12px rgba(0, 229, 255, 0.7);
+}
+.brand-text { font-weight: 800; letter-spacing: 0.5px; }
+
+.controls { display: flex; align-items: center; gap: 16px; color: var(--muted); }
+.toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.toggle input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+.content { max-width: 1100px; margin: 24px auto; padding: 0 20px; }
+.track-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.card {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--glow);
+  transition: transform 220ms ease, background 220ms ease, border-color 220ms ease;
+}
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(0,229,255,0.35), rgba(138,46,255,0.25));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  pointer-events: none;
+}
+.card:hover { transform: translateY(-3px); background: var(--panel-strong); border-color: rgba(255,255,255,0.16); }
+.meta { display: grid; gap: 6px; }
+.title { font-weight: 600; }
+.artist { color: var(--muted); font-size: 14px; }
+.actions { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.pill {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+  color: var(--muted);
+  font-size: 12px;
+}
+.heart {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.14);
+  display: grid; place-items: center;
+  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+  color: var(--muted);
+  cursor: pointer;
+  transition: transform 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 300ms ease;
+}
+.heart:hover { transform: scale(1.06); }
+.heart.fav { color: var(--danger); border-color: rgba(255, 59, 110, 0.6); box-shadow: 0 0 18px rgba(255,59,110,0.25); }
+
+.footer {
+  max-width: 1100px; margin: 24px auto; padding: 12px 20px; color: var(--muted);
+  display: flex; align-items: center; gap: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bg { display: none; }
+}
+
+/* Subtle hover sheen on cards */
+.card {
+  overflow: hidden;
+}
+.card::before {
+  content: "";
+  position: absolute; inset: -40% -40% auto -40%; height: 60%;
+  background: linear-gradient(120deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.14) 40%, rgba(255,255,255,0) 80%);
+  transform: translateX(-80%) rotate(12deg);
+}
+.card:hover::before { animation: sheen 900ms ease forwards; }
+@keyframes sheen { to { transform: translateX(120%) rotate(12deg); } }
+
+
